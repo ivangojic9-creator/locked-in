@@ -144,6 +144,8 @@ nav button.mid.on span{background:var(--acc);color:#0a0a0c;border-color:var(--ac
 .txt:focus{outline:none;border-color:var(--acc)}
 .lnk{background:none;border:0;color:var(--mut);font:inherit;font-size:13px;padding:0;text-decoration:underline}
 .chr{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--line);font-size:15px}.chr small{display:block;color:var(--mut);font-size:12px}.chr em{font-style:normal;font-size:13px;white-space:nowrap}
+.gr{display:flex;align-items:center;border-bottom:1px solid var(--line)}.gr .row{flex:1;border:0}.gr .row.on .rt b{text-decoration:line-through}
+.gx{background:none;border:0;color:var(--mut);font-size:22px;line-height:1;padding:8px 4px 8px 12px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -173,7 +175,7 @@ nav button.mid.on span{background:var(--acc);color:#0a0a0c;border-color:var(--ac
   <button data-tab="biz"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 20V11M12 20V4M19 20v-6"/></svg>Business</button>
   <button data-tab="home" class="mid on"><span><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="2.5" fill="currentColor"/></svg></span>Überblick</button>
   <button data-tab="mot"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M7 4.5v15l12-7.5z"/></svg>Motivation</button>
-  <button data-tab="hist"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>Verlauf</button>
+  <button data-tab="hist"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>Ziele</button>
 </nav>
 <div class="sheet" id="sheet"><div id="sheetIn"></div></div>
 <script>
@@ -314,8 +316,12 @@ function renderHist(){
  let c='',sum=0,cnt=0,mx=0,lz=0;['Mo','Di','Mi','Do','Fr','Sa','So'].forEach(x=>c+='<small>'+x+'</small>');
  for(let i=0;i<off;i++)c+='<div class="cd off"></div>';
  for(let d=1;d<=n;d++){const k=y+'-'+pad(m+1)+'-'+pad(d),s=k<=tk?score(k):null;if(s!=null){sum+=s;cnt++;if(s>=8)mx++;if(s<5&&k<tk)lz++}c+='<div class="cd '+cls(s)+(k===tk?' now':'')+'">'+d+(S.days[k]&&(S.days[k].wins||[]).length?' <span style="color:var(--gold)">★</span>':'')+'<b>'+(s==null?'':fmt(s))+'</b></div>'}
- $('#v-hist').innerHTML='<h1>Verlauf</h1><p class="sub">Jeder Tag mit seiner Note</p><div class="mnav"><button class="icb" data-act="mprev" aria-label="Monat zurück">‹</button><b>'+MON[m]+' '+y+'</b><button class="icb" data-act="mnext" aria-label="Monat vor">›</button></div><div class="cal">'+c+'</div><div class="stats"><div class="met"><small>Schnitt</small><b>'+(cnt?fmt(Math.round(sum/cnt*10)/10):'–')+'</b></div><div class="met"><small>Maximum-Tage</small><b class="c-max">'+mx+'</b></div><div class="met"><small>Lazy Days</small><b class="c-low">'+lz+'</b></div></div><p class="note">Grün ab 8 ist ein Maximum-Tag, Gelb ab 5 ist solide, Rot unter 5 ist ein Lazy Day. Ein Stern steht für eine geschaffte Challenge.</p>'+((S.ch&&S.ch.done.length)?'<div class="card"><h2>Challenges</h2>'+S.ch.done.map(c=>'<div class="chr"><div><b>'+esc(c.name)+'</b><small>'+pd(c.end).getDate()+'. '+MON[pd(c.end).getMonth()]+' '+pd(c.end).getFullYear()+'</small></div><em class="'+(c.ok?'':'c-none')+'"'+(c.ok?' style="color:var(--gold)"':'')+'>'+(c.ok?'★ geschafft':c.goal?c.n.toLocaleString('de-DE')+' von '+c.goal.toLocaleString('de-DE'):'nicht geschafft')+'</em></div>').join('')+'</div>':'')}
+ $('#v-hist').innerHTML='<h1>Ziele</h1><p class="sub">Dein Jahr, dein Monat, dein Verlauf</p>'+goalsHtml()+'<h1 style="margin-top:26px;font-size:22px">Verlauf</h1><div class="mnav"><button class="icb" data-act="mprev" aria-label="Monat zurück">‹</button><b>'+MON[m]+' '+y+'</b><button class="icb" data-act="mnext" aria-label="Monat vor">›</button></div><div class="cal">'+c+'</div><div class="stats"><div class="met"><small>Schnitt</small><b>'+(cnt?fmt(Math.round(sum/cnt*10)/10):'–')+'</b></div><div class="met"><small>Maximum-Tage</small><b class="c-max">'+mx+'</b></div><div class="met"><small>Lazy Days</small><b class="c-low">'+lz+'</b></div></div><p class="note">Grün ab 8 ist ein Maximum-Tag, Gelb ab 5 ist solide, Rot unter 5 ist ein Lazy Day. Ein Stern steht für eine geschaffte Challenge.</p>'+((S.ch&&S.ch.done.length)?'<div class="card"><h2>Challenges</h2>'+S.ch.done.map(c=>'<div class="chr"><div><b>'+esc(c.name)+'</b><small>'+pd(c.end).getDate()+'. '+MON[pd(c.end).getMonth()]+' '+pd(c.end).getFullYear()+'</small></div><em class="'+(c.ok?'':'c-none')+'"'+(c.ok?' style="color:var(--gold)"':'')+'>'+(c.ok?'★ geschafft':c.goal?c.n.toLocaleString('de-DE')+' von '+c.goal.toLocaleString('de-DE'):'nicht geschafft')+'</em></div>').join('')+'</div>':'')}
 
+function goalsHtml(){
+ const n=new Date(),G=S.goals||(S.goals={y:{},m:{}}),yk=String(n.getMonth()===11?n.getFullYear()+1:n.getFullYear()),mk=dk(n).slice(0,7);
+ const card=(t,l,key,ph)=>{const a=G[l][key]||[],at=' data-l="'+l+'" data-k="'+key+'"';return'<div class="card"><h2>'+t+(a.length?' · '+a.filter(g=>g.d).length+' von '+a.length+' erreicht':'')+'</h2>'+a.map((g,i)=>'<div class="gr"><button class="row'+(g.d?' on':'')+'" data-act="gtog"'+at+' data-i="'+i+'"><span class="box">'+CHK+'</span><span class="rt"><b>'+esc(g.t)+'</b></span></button><button class="gx" data-act="gdel"'+at+' data-i="'+i+'" aria-label="Ziel löschen">×</button></div>').join('')+'<div style="display:flex;gap:10px;margin-top:12px"><input class="txt" id="g'+l+'" maxlength="60" autocomplete="off" aria-label="Neues Ziel" placeholder="'+ph+'" style="flex:1;min-width:0"><button class="btn" data-act="gadd"'+at+' aria-label="Ziel hinzufügen">+</button></div></div>'};
+ return card('Ziele '+yk,'y',yk,'Neues Ziel für das Jahr')+card('Ziele '+MON[n.getMonth()],'m',mk,'Neues Ziel für diesen Monat')}
 /* Schlaf */
 const mins=t=>{const p=t.split(':');return +p[0]*60+ +p[1]};
 function sleepDur(k){const d=S.days[k],p=S.days[dk(addD(pd(k),-1))];if(!d||!d.wake||!p||!p.lo)return null;let a=mins(p.lo),b=mins(d.wake);return a>=720?b+1440-a:b-a}
@@ -347,9 +353,9 @@ function vidToday(){
  const fresh=all.filter(f=>!M.known.includes(f));M.known=all.slice();
  M.queue=M.queue.filter(f=>all.includes(f)&&!fresh.includes(f));
  if(fresh.length)M.queue=fresh.sort(()=>Math.random()-.5).concat(M.queue);
- if(!M.queue.length){M.queue=all.slice().sort(()=>Math.random()-.5);if(M.queue.length>1&&M.queue[0]===M.ids[M.ids.length-1])M.queue.push(M.queue.shift())}
- const len=f=>VIDEOS.find(v=>v.f===f).s,ids=[M.queue.shift()];
- if(len(ids[0])<13){const i=M.queue.findIndex(f=>len(f)<13);if(i>=0)ids.push(M.queue.splice(i,1)[0])}
+ const len=f=>VIDEOS.find(v=>v.f===f).s,ids=[];let tot=0;
+ while(tot<60){if(!M.queue.length){M.queue=all.filter(f=>!ids.includes(f)).sort(()=>Math.random()-.5);if(!M.queue.length)break}
+  const f=M.queue[0];if(ids.length&&tot+len(f)>125)break;ids.push(M.queue.shift());tot+=len(f)}
  M.date=k;M.ids=ids;save();return ids}
 let motStage='idle',motIdx=0;
 function renderMot(){
@@ -358,7 +364,7 @@ function renderMot(){
  if(motStage==='idle')st='<button class="play" data-act="play" aria-label="Video starten"><svg width="34" height="34" viewBox="0 0 24 24" fill="#0a0a0c"><path d="M8 5v14l11-7z"/></svg></button>';
  else if(motStage==='video')st='<video id="vid" src="videos/'+ids[motIdx]+'" playsinline autoplay controls></video>';
  else st='<div class="speech">'+sp.split(' ').map((w,i)=>'<span style="animation-delay:'+i*.16+'s">'+w+' </span>').join('')+'</div>';
- $('#v-mot').innerHTML='<h1>Motivation</h1><p class="sub">'+(d.mot?'Heute schon gesehen. Nochmal geht immer.':'Dein Video für heute')+'</p><div class="stage">'+st+'</div>'+(motStage==='speech'?'<button class="btn full" data-act="lockin" style="margin-top:16px">Locked In starten</button>':motStage==='video'?'<button class="btn ghost full" data-act="skip" style="margin-top:16px">Überspringen</button>':'<p class="note" style="text-align:center">Erst das Video, dann der erste Block.</p>');
+ $('#v-mot').innerHTML='<h1>Motivation</h1><p class="sub">'+(motStage==='video'?'Video '+(motIdx+1)+' von '+ids.length:d.mot?'Heute schon gesehen. Nochmal geht immer.':'Deine Runde für heute')+'</p><div class="stage">'+st+'</div>'+(motStage==='speech'?'<button class="btn full" data-act="lockin" style="margin-top:16px">Locked In starten</button>':motStage==='video'?'<button class="btn ghost full" data-act="skip" style="margin-top:16px">Überspringen</button>':'<p class="note" style="text-align:center">'+(ids.length===1?'1 Video':ids.length+' Videos')+', etwa '+Math.max(1,Math.round(ids.reduce((a,f)=>a+VIDEOS.find(v=>v.f===f).s,0)/60))+' Minuten. Danach der erste Block.</p>');
  const v=$('#vid');if(v){v.onerror=()=>toSpeech();v.onended=()=>{if(motIdx<ids.length-1){motIdx++;renderMot()}else toSpeech()};v.play().catch(()=>{})}}
 function toSpeech(){motStage='speech';day(today()).mot=true;save();renderMot()}
 
@@ -382,6 +388,9 @@ document.addEventListener('click',e=>{
  if(D.chadd){const c=S.ch.cur;c.last=+D.chadd;c.n+=c.last;if(c.n>=c.goal&&c.n-c.last<c.goal)burst=true;save();return renderCh()}
  switch(D.act){
   case'timer':return toggleTimer();
+  case'gadd':{const inp=$('#g'+D.l),v=inp.value.trim();if(!v){inp.focus();return}const G=S.goals[D.l];(G[D.k]=G[D.k]||[]).push({t:v,d:false});save();return renderHist()}
+  case'gtog':{const g=S.goals[D.l][D.k][+D.i];g.d=!g.d;save();return renderHist()}
+  case'gdel':S.goals[D.l][D.k].splice(+D.i,1);save();return renderHist();
   case'chstart':{const nm=$('#chName').value.trim(),raw=$('#chGoal').value.trim(),g=parseInt(raw,10);if(!nm||(raw&&!(g>0))){$('#chErr').textContent=!nm?'Gib der Challenge einen Namen.':'Die Zahl muss größer als 0 sein, oder lass das Feld leer.';return}document.activeElement.blur();S.ch.cur={name:nm,goal:g>0?g:0,n:0,day:today()};save();return renderCh()}
   case'chundo':{const c=S.ch.cur;c.n=Math.max(0,c.n-(c.last||0));c.last=0;save();return renderCh()}
   case'chdone':case'chquit':{const c=S.ch.cur,ok=D.act==='chdone';S.ch.done.unshift({name:c.name,goal:c.goal,n:c.n,end:today(),ok:ok});S.ch.cur=null;if(ok){(d.wins=d.wins||[]).push(c.name);burst=true}save();return renderHome()}
@@ -401,6 +410,7 @@ document.addEventListener('click',e=>{
   case'lockin':if(!S.timer.start){S.timer.start=Date.now();save()}return go('home')}
 });
 document.addEventListener('input',e=>{if(e.target.id==='chName'||e.target.id==='chGoal')$('#chErr').textContent=''});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.target.id==='gy'||e.target.id==='gm')){e.preventDefault();e.target.parentNode.querySelector('[data-act=gadd]').click()}});
 document.addEventListener('change',e=>{
  const t=e.target;
  if(t.id==='inWake'){day(today()).wake=t.value;save();renderSleep()}
