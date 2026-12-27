@@ -205,7 +205,7 @@ const PLAN=[['Ruhetag','Zählt heute automatisch'],['Bauch','Bauchtraining'],['C
 const CHK='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0a0a0c" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 function autoTr(k){const d=S.days[k],wd=pd(k).getDay();return wd===0||(wd===5&&d&&d.rest)}
 function done(k,id){const d=S.days[k];if(!d)return false;if(id==='training'&&autoTr(k))return true;return !!d.c[id]}
-function items(k){const d=S.days[k];return ITEMS.filter(i=>!(i.id==='school'&&d&&d.ferien))}
+function items(k){const d=S.days[k];return ITEMS.filter(i=>!(d&&d.ferien&&['school','phone','sleep'].includes(i.id)))}
 function score(k){if(!S.days[k])return null;const it=items(k);let t=0,g=0;it.forEach(i=>{t+=i.w;if(done(k,i.id))g+=i.w});return Math.round(g/t*100)/10}
 const fmt=n=>n==null?'–':(Number.isInteger(n)?String(n):n.toFixed(1).replace('.',','));
 const cls=n=>n==null?'none':n>=8?'max':n>=5?'mid':'low';
@@ -225,8 +225,8 @@ function renderHome(){
  let w='';for(let i=6;i>=0;i--){const x=addD(now,-i),kk=dk(x),s=score(kk);w+='<div class="wd'+(i===0?' today':'')+'"><small>'+WD[x.getDay()]+(S.days[kk]&&(S.days[kk].wins||[]).length?' <span style="color:var(--gold)">★</span>':'')+'</small><b class="c-'+cls(s)+'">'+fmt(s)+'</b><i class="b-'+cls(s)+'"></i></div>'}
  $('#week').innerHTML=w;
  $('#star').innerHTML='';
- if(cb.on){const top=missTop()[0]||'business',c3=['sleep','training','business'],all=c3.every(x=>done(k,x));
-  $('#guard').innerHTML='<div class="guard cb"><b>Comeback-Modus</b>'+(all?'Comeback-Ziel für heute geschafft. Alles Weitere ist Bonus.':'Heute zählen nur drei Dinge. Schaffst du sie, ist der Tag gewonnen.')+'<div class="cb3">'+c3.map(x=>'<span class="'+(done(k,x)?'on':'')+'">'+NAME[x]+'</span>').join('')+'</div><ul class="tips">'+TIPS[top].map(t=>'<li>'+t+'</li>').join('')+'</ul></div>'}
+ if(cb.on){const top=missTop()[0]||'business',c3=['sleep','training','business'].filter(x=>items(k).some(i=>i.id===x)),all=c3.every(x=>done(k,x));
+  $('#guard').innerHTML='<div class="guard cb"><b>Comeback-Modus</b>'+(all?'Comeback-Ziel für heute geschafft. Alles Weitere ist Bonus.':'Heute zählen nur '+(c3.length===2?'zwei':'drei')+' Dinge. Schaffst du sie, ist der Tag gewonnen.')+'<div class="cb3">'+c3.map(x=>'<span class="'+(done(k,x)?'on':'')+'">'+NAME[x]+'</span>').join('')+'</div><ul class="tips">'+TIPS[top].map(t=>'<li>'+t+'</li>').join('')+'</ul></div>'}
  else if(cb.won===k)$('#guard').innerHTML='<div class="guard cb"><b>Comeback geschafft</b>Zwei Tage in Folge mit 5 oder mehr. Der Comeback-Modus ist aus, ab heute gilt wieder die volle Liste.</div>';
  else{const g=guard();$('#guard').innerHTML=g?'<div class="guard'+(g.red?' red':'')+'"><b>'+g.t+'</b>'+g.m+'</div>':''}
  let p='<button class="plh" data-act="plan"><span>Trainingswoche</span><span>'+(showPlan?'Schließen':'Anzeigen')+'</span></button>';
@@ -381,7 +381,7 @@ function toSpeech(){motStage='speech';day(today()).mot=true;save();renderMot()}
 
 /* Einstellungen */
 function openSheet(){
- $('#sheetIn').innerHTML='<h1 style="font-size:22px">Einstellungen</h1><div class="mini" style="padding:16px 0;font-size:16px;color:var(--txt)"><span>Ferien<br><small style="color:var(--mut);font-size:13px">Der Punkt Schule fällt weg, die Note rechnet ohne ihn.</small></span><button class="sw'+(S.set.ferien?' on':'')+'" data-act="ferien" aria-label="Ferien"></button></div><button class="btn ghost full" data-act="export">Daten sichern</button><label class="btn ghost full" style="display:block;text-align:center;margin-top:10px">Sicherung einspielen<input type="file" id="imp" accept="application/json" hidden></label><button class="btn full" data-act="close" style="margin-top:10px">Fertig</button>';
+ $('#sheetIn').innerHTML='<h1 style="font-size:22px">Einstellungen</h1><div class="mini" style="padding:16px 0;font-size:16px;color:var(--txt)"><span>Ferien<br><small style="color:var(--mut);font-size:13px">Schule, Kein Handy ab 21 Uhr und Schlaf fallen weg. Die Note rechnet ohne sie.</small></span><button class="sw'+(S.set.ferien?' on':'')+'" data-act="ferien" aria-label="Ferien"></button></div><button class="btn ghost full" data-act="export">Daten sichern</button><label class="btn ghost full" style="display:block;text-align:center;margin-top:10px">Sicherung einspielen<input type="file" id="imp" accept="application/json" hidden></label><button class="btn full" data-act="close" style="margin-top:10px">Fertig</button>';
  $('#sheet').classList.add('on')}
 function exportData(){const b=new Blob([JSON.stringify(S)],{type:'application/json'}),f=new File([b],'locked-in-'+today()+'.json',{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f]}).catch(()=>{});return}const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=f.name;a.click()}
 
