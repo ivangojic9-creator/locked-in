@@ -145,6 +145,7 @@ nav button.mid.on span{background:var(--acc);color:#0a0a0c;border-color:var(--ac
 .lnk{background:none;border:0;color:var(--mut);font:inherit;font-size:13px;padding:0;text-decoration:underline}
 .chr{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--line);font-size:15px}.chr small{display:block;color:var(--mut);font-size:12px}.chr em{font-style:normal;font-size:13px;white-space:nowrap}
 .gr{display:flex;align-items:center;border-bottom:1px solid var(--line)}.gr .row{flex:1;border:0}.gr .row.on .rt b{text-decoration:line-through}
+.gn{padding:14px 0;border-bottom:1px solid var(--line)}.gv{width:110px;padding:8px 10px;text-align:right}
 .gx{background:none;border:0;color:var(--mut);font-size:22px;line-height:1;padding:8px 4px 8px 12px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -318,9 +319,15 @@ function renderHist(){
  for(let d=1;d<=n;d++){const k=y+'-'+pad(m+1)+'-'+pad(d),s=k<=tk?score(k):null;if(s!=null){sum+=s;cnt++;if(s>=8)mx++;if(s<5&&k<tk)lz++}c+='<div class="cd '+cls(s)+(k===tk?' now':'')+'">'+d+(S.days[k]&&(S.days[k].wins||[]).length?' <span style="color:var(--gold)">★</span>':'')+'<b>'+(s==null?'':fmt(s))+'</b></div>'}
  $('#v-hist').innerHTML='<h1>Ziele</h1><p class="sub">Dein Jahr, dein Monat, dein Verlauf</p>'+goalsHtml()+'<h1 style="margin-top:26px;font-size:22px">Verlauf</h1><div class="mnav"><button class="icb" data-act="mprev" aria-label="Monat zurück">‹</button><b>'+MON[m]+' '+y+'</b><button class="icb" data-act="mnext" aria-label="Monat vor">›</button></div><div class="cal">'+c+'</div><div class="stats"><div class="met"><small>Schnitt</small><b>'+(cnt?fmt(Math.round(sum/cnt*10)/10):'–')+'</b></div><div class="met"><small>Maximum-Tage</small><b class="c-max">'+mx+'</b></div><div class="met"><small>Lazy Days</small><b class="c-low">'+lz+'</b></div></div><p class="note">Grün ab 8 ist ein Maximum-Tag, Gelb ab 5 ist solide, Rot unter 5 ist ein Lazy Day. Ein Stern steht für eine geschaffte Challenge.</p>'+((S.ch&&S.ch.done.length)?'<div class="card"><h2>Challenges</h2>'+S.ch.done.map(c=>'<div class="chr"><div><b>'+esc(c.name)+'</b><small>'+pd(c.end).getDate()+'. '+MON[pd(c.end).getMonth()]+' '+pd(c.end).getFullYear()+'</small></div><em class="'+(c.ok?'':'c-none')+'"'+(c.ok?' style="color:var(--gold)"':'')+'>'+(c.ok?'★ geschafft':c.goal?c.n.toLocaleString('de-DE')+' von '+c.goal.toLocaleString('de-DE'):'nicht geschafft')+'</em></div>').join('')+'</div>':'')}
 
+const gnum=x=>{x=String(x).toLowerCase().replace(/[\s.€]/g,'').replace(',','.');const m=/^(\d+(?:\.\d+)?)(k|m)?$/.exec(x);return m?m[1]*(m[2]==='k'?1e3:m[2]==='m'?1e6:1):NaN};
 function goalsHtml(){
  const n=new Date(),G=S.goals||(S.goals={y:{},m:{}}),yk=String(n.getMonth()===11?n.getFullYear()+1:n.getFullYear()),mk=dk(n).slice(0,7);
- const card=(t,l,key,ph)=>{const a=G[l][key]||[],at=' data-l="'+l+'" data-k="'+key+'"';return'<div class="card"><h2>'+t+(a.length?' · '+a.filter(g=>g.d).length+' von '+a.length+' erreicht':'')+'</h2>'+a.map((g,i)=>'<div class="gr"><button class="row'+(g.d?' on':'')+'" data-act="gtog"'+at+' data-i="'+i+'"><span class="box">'+CHK+'</span><span class="rt"><b>'+esc(g.t)+'</b></span></button><button class="gx" data-act="gdel"'+at+' data-i="'+i+'" aria-label="Ziel löschen">×</button></div>').join('')+'<div style="display:flex;gap:10px;margin-top:12px"><input class="txt" id="g'+l+'" maxlength="60" autocomplete="off" aria-label="Neues Ziel" placeholder="'+ph+'" style="flex:1;min-width:0"><button class="btn" data-act="gadd"'+at+' aria-label="Ziel hinzufügen">+</button></div></div>'};
+ const nf=x=>x.toLocaleString('de-DE',{maximumFractionDigits:2});
+ const row=(g,i,at)=>{const A=at+' data-i="'+i+'"',X='<button class="gx" data-act="gdel"'+A+' aria-label="Ziel löschen">×</button>';
+  if(!g.g)return'<div class="gr"><button class="row'+(g.d?' on':'')+'" data-act="gtog"'+A+'><span class="box">'+CHK+'</span><span class="rt"><b>'+esc(g.t)+'</b></span></button>'+X+'</div>';
+  const n=g.n||0,ok=n>=g.g;
+  return'<div class="gn"><div style="display:flex;align-items:center"><b style="flex:1;font-size:16px">'+esc(g.t)+'</b>'+X+'</div><div class="tnum'+(ok?' c-max':'')+'" style="font-size:24px">'+nf(n)+' <span style="font-size:14px;color:var(--mut);font-weight:600">von '+nf(g.g)+'</span></div><div class="bar"><i style="width:'+Math.min(100,n/g.g*100)+'%"></i></div><div style="display:flex;align-items:center;gap:10px;margin-top:10px"><span class="'+(ok?'c-max':'')+'" style="flex:1;font-size:13px;'+(ok?'':'color:var(--mut)')+'">'+(n>g.g?'Erreicht, '+nf(n-g.g)+' mehr als geplant':ok?'Erreicht':'Es fehlen '+nf(g.g-n)+' ('+Math.floor(n/g.g*100)+' %)')+'</span><input class="txt gv" inputmode="decimal" autocomplete="off" aria-label="Aktueller Stand für '+esc(g.t)+'" placeholder="Stand" value="'+(n?nf(n):'')+'"'+A+'></div></div>'};
+ const card=(t,l,key,ph)=>{const a=G[l][key]||[],at=' data-l="'+l+'" data-k="'+key+'"';return'<div class="card"><h2>'+t+(a.length?' · '+a.filter(g=>g.g?(g.n||0)>=g.g:g.d).length+' von '+a.length+' erreicht':'')+'</h2>'+a.map((g,i)=>row(g,i,at)).join('')+'<input class="txt" id="g'+l+'" maxlength="60" autocomplete="off" aria-label="Neues Ziel" aria-describedby="ge'+l+'" placeholder="'+ph+'" style="margin-top:12px"><div style="display:flex;gap:10px;margin-top:10px"><input class="txt" id="gz'+l+'" inputmode="decimal" autocomplete="off" aria-label="Zahl, wenn das Ziel eine hat" aria-describedby="ge'+l+'" placeholder="Zahl, zum Beispiel 5k (optional)" style="flex:1;min-width:0"><button class="btn" data-act="gadd"'+at+' aria-label="Ziel hinzufügen">+</button></div><p id="ge'+l+'" aria-live="polite" style="margin:8px 0 0;font-size:13px;color:var(--red)"></p></div>'};
  return card('Ziele '+yk,'y',yk,'Neues Ziel für das Jahr')+card('Ziele '+MON[n.getMonth()],'m',mk,'Neues Ziel für diesen Monat')}
 /* Schlaf */
 const mins=t=>{const p=t.split(':');return +p[0]*60+ +p[1]};
@@ -346,26 +353,25 @@ function renderBiz(){
  $('#v-biz').innerHTML='<div class="top"><div><h1>Business</h1><p class="sub">'+MON[new Date().getMonth()]+', nur Zahlen</p></div><button class="icb" data-act="bizload" aria-label="Aktualisieren"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 6.3M20 4v7h-7"/></svg></button></div><div class="seg"><button data-biz="airbnb" class="'+(bizTab==='airbnb'?'on':'')+'">Airbnb-Video</button><button data-biz="web" class="'+(bizTab==='web'?'on':'')+'">Webdesign</button></div><div class="grid2"><div class="met big"><div><small>Warten auf deine Antwort</small></div><b class="'+(b.toAnswer>0?'c-mid':b.toAnswer===0?'c-max':'')+'">'+v(b.toAnswer)+'</b></div>'+(bizTab==='airbnb'?'<div class="met"><small>Vorschau-Clips zu bauen</small><b>'+v(b.clipsOpen)+'</b></div><div class="met"><small>Filme zu bauen</small><b>'+v(b.filmsOpen)+'</b></div>':'<div class="met"><small>Vorschau-Websites zu bauen</small><b>'+v(b.previewsOpen)+'</b></div><div class="met"><small>Websites zu bauen</small><b>'+v(b.sitesOpen)+'</b></div>')+'<div class="met"><small>Mails gesendet</small><b>'+v(b.sent)+'</b></div><div class="met"><small>Antworten</small><b>'+v(b.replies)+'</b></div><div class="met"><small>Interessenten</small><b>'+v(b.interested)+'</b></div><div class="met"><small>Umsatz im Monat</small><b>'+(b.revenue==null?'–':v(b.revenue)+' €')+'</b></div></div>'+(wk.sent||wk.replies?'<div class="card"><h2>Diese Woche / letzte Woche</h2>'+cmp('Gesendet',wk.sent)+cmp('Antworten',wk.replies)+'</div>':'')+'<p class="note">'+up+'</p>'}
 
 /* Motivation */
-const VIDEOS=[{f:'v1.mp4',s:20},{f:'v2.mp4',s:9},{f:'v3.mp4',s:65},{f:'v4.mp4',s:11},{f:'v5.mp4',s:24},{f:'v6.mp4',s:24},{f:'v7.mp4',s:34},{f:'v8.mp4',s:21},{f:'v9.mp4',s:9}];
-function vidToday(){
- const k=today(),M=S.mot,all=VIDEOS.map(v=>v.f);
- if(M.date===k&&M.ids.length&&M.ids.every(f=>all.includes(f)))return M.ids;
- const fresh=all.filter(f=>!M.known.includes(f));M.known=all.slice();
+const VIDEOS=[{f:'v1.mp4',s:20},{f:'v2.mp4',s:9},{f:'v3.mp4',s:65},{f:'v4.mp4',s:11},{f:'v5.mp4',s:24},{f:'v6.mp4',s:24},{f:'v7.mp4',s:34},{f:'v8.mp4',s:21},{f:'v9.mp4',s:9},{f:'v10.mp4',s:30},{f:'v11.mp4',s:60},{f:'v12.mp4',s:39},{f:'v13.mp4',s:21},{f:'v14.mp4',s:6},{f:'v15.mp4',s:21},{f:'v16.mp4',s:12},{f:'v17.mp4',s:33},{f:'v18.mp4',s:43},{f:'v19.mp4',s:9},{f:'v20.mp4',s:19},{f:'v21.mp4',s:61},{f:'v22.mp4',s:19},{f:'v23.mp4',s:18},{f:'v24.mp4',s:29},{f:'v25.mp4',s:13},{f:'v26.mp4',s:35},{f:'v27.mp4',s:60},{f:'v28.mp4',s:21},{f:'v29.mp4',s:43},{f:'v30.mp4',s:10},{f:'v31.mp4',s:46},{f:'v32.mp4',s:39}];
+const MOTMAX=180,mmss=x=>Math.floor(x/60)+':'+String(x%60).padStart(2,'0');
+function nextVid(){
+ const M=S.mot,all=VIDEOS.map(v=>v.f),fresh=all.filter(f=>!M.known.includes(f));M.known=all.slice();
  M.queue=M.queue.filter(f=>all.includes(f)&&!fresh.includes(f));
  if(fresh.length)M.queue=fresh.sort(()=>Math.random()-.5).concat(M.queue);
- const len=f=>VIDEOS.find(v=>v.f===f).s,ids=[];let tot=0;
- while(tot<60){if(!M.queue.length){M.queue=all.filter(f=>!ids.includes(f)).sort(()=>Math.random()-.5);if(!M.queue.length)break}
-  const f=M.queue[0];if(ids.length&&tot+len(f)>125)break;ids.push(M.queue.shift());tot+=len(f)}
- M.date=k;M.ids=ids;save();return ids}
-let motStage='idle',motIdx=0;
+ if(!M.queue.length){M.queue=all.slice().sort(()=>Math.random()-.5);if(M.queue.length>1&&M.queue[0]===motCur)M.queue.push(M.queue.shift())}
+ const f=M.queue.shift();save();return f}
+let motStage='idle',motCur=null;
+function motNext(){const v=$('#vid');if(v)v.pause();if((day(today()).motT||0)>=MOTMAX)return toSpeech();motCur=nextVid();renderMot()}
 function renderMot(){
- const ids=vidToday(),d=day(today()),sp='Video vorbei. Handy weg. Jetzt bist du dran.';
- let st='';
- if(motStage==='idle')st='<button class="play" data-act="play" aria-label="Video starten"><svg width="34" height="34" viewBox="0 0 24 24" fill="#0a0a0c"><path d="M8 5v14l11-7z"/></svg></button>';
- else if(motStage==='video')st='<video id="vid" src="videos/'+ids[motIdx]+'" playsinline autoplay controls></video>';
- else st='<div class="speech">'+sp.split(' ').map((w,i)=>'<span style="animation-delay:'+i*.16+'s">'+w+' </span>').join('')+'</div>';
- $('#v-mot').innerHTML='<h1>Motivation</h1><p class="sub">'+(motStage==='video'?'Video '+(motIdx+1)+' von '+ids.length:d.mot?'Heute schon gesehen. Nochmal geht immer.':'Deine Runde für heute')+'</p><div class="stage">'+st+'</div>'+(motStage==='speech'?'<button class="btn full" data-act="lockin" style="margin-top:16px">Locked In starten</button>':motStage==='video'?'<button class="btn ghost full" data-act="skip" style="margin-top:16px">Überspringen</button>':'<p class="note" style="text-align:center">'+(ids.length===1?'1 Video':ids.length+' Videos')+', etwa '+Math.max(1,Math.round(ids.reduce((a,f)=>a+VIDEOS.find(v=>v.f===f).s,0)/60))+' Minuten. Danach der erste Block.</p>');
- const v=$('#vid');if(v){v.onerror=()=>toSpeech();v.onended=()=>{if(motIdx<ids.length-1){motIdx++;renderMot()}else toSpeech()};v.play().catch(()=>{})}}
+ const d=day(today()),left=Math.max(0,MOTMAX-(d.motT||0));let st;
+ if(motStage==='idle'&&left<=0)motStage='speech';
+ if(motStage==='idle')st='<button class="play" data-act="play" aria-label="Videos starten"><svg width="34" height="34" viewBox="0 0 24 24" fill="#0a0a0c"><path d="M8 5v14l11-7z"/></svg></button>';
+ else if(motStage==='video')st='<video id="vid" src="videos/'+motCur+'" playsinline autoplay controls></video>';
+ else st='<p class="speech">'+(left<=0?'Drei Minuten sind um.':'Genug geschaut.')+' Handy weg. Jetzt bist du dran.</p>';
+ $('#v-mot').innerHTML='<h1>Motivation</h1><p class="sub">'+(motStage==='video'?'Noch <span id="motLeft">'+mmss(left)+'</span>':left<=0?'Für heute geschaut. Morgen gibt es neue drei Minuten.':d.motT?'Noch '+mmss(left)+' für heute':'Drei Minuten für heute')+'</p><div class="stage">'+st+'</div>'+(motStage==='speech'?'<button class="btn full" data-act="lockin" style="margin-top:16px">Locked In starten</button>':motStage==='video'?'<div style="display:flex;gap:10px;margin-top:16px"><button class="btn ghost" data-act="skip" style="flex:1">Fertig</button><button class="btn" data-act="next" style="flex:2">Nächstes Video</button></div>':'<p class="note" style="text-align:center">Mehrere Videos hintereinander. Nach drei Minuten ist Schluss, dann startet der erste Block.</p>');
+ const v=$('#vid');if(v){v.onerror=()=>toSpeech();v.onended=motNext;v.play().catch(()=>{})}}
+setInterval(()=>{const v=$('#vid');if(motStage!=='video'||!v||v.paused||v.ended||!(v.currentTime>0))return;const d=day(today());d.motT=(d.motT||0)+1;save();const e=$('#motLeft');if(e)e.textContent=mmss(Math.max(0,MOTMAX-d.motT))},1000);
 function toSpeech(){motStage='speech';day(today()).mot=true;save();renderMot()}
 
 /* Einstellungen */
@@ -376,7 +382,7 @@ function exportData(){const b=new Blob([JSON.stringify(S)],{type:'application/js
 
 /* Steuerung */
 let cur='home';const R={home:renderHome,hist:renderHist,sleep:renderSleep,biz:renderBiz,mot:renderMot};
-function go(t){if(cur==='mot'&&t!=='mot'){const v=$('#vid');if(v)v.pause();motStage='idle';motIdx=0}
+function go(t){if(cur==='mot'&&t!=='mot'){const v=$('#vid');if(v)v.pause();motStage='idle'}
  cur=t;document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+t));document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));$('main').scrollTop=0;R[t]();if(t==='home')fit();if(t==='biz')loadBiz()}
 document.addEventListener('click',e=>{
  const b=e.target.closest('[data-tab],[data-chk],[data-act],[data-en],[data-biz],[data-chadd]');if(!b){if(e.target.id==='sheet')$('#sheet').classList.remove('on');return}
@@ -388,7 +394,7 @@ document.addEventListener('click',e=>{
  if(D.chadd){const c=S.ch.cur;c.last=+D.chadd;c.n+=c.last;if(c.n>=c.goal&&c.n-c.last<c.goal)burst=true;save();return renderCh()}
  switch(D.act){
   case'timer':return toggleTimer();
-  case'gadd':{const inp=$('#g'+D.l),v=inp.value.trim();if(!v){inp.focus();return}const G=S.goals[D.l];(G[D.k]=G[D.k]||[]).push({t:v,d:false});save();return renderHist()}
+  case'gadd':{const inp=$('#g'+D.l),v=inp.value.trim(),z=$('#gz'+D.l).value.trim(),g=z?gnum(z):0;if(!v){inp.focus();return}if(z&&!(g>0)){$('#ge'+D.l).textContent='Die Zahl verstehe ich nicht. Schreib zum Beispiel 5000 oder 5k, oder lass das Feld leer.';return}const G=S.goals[D.l];(G[D.k]=G[D.k]||[]).push(g?{t:v,g:g,n:0}:{t:v,d:false});save();return renderHist()}
   case'gtog':{const g=S.goals[D.l][D.k][+D.i];g.d=!g.d;save();return renderHist()}
   case'gdel':S.goals[D.l][D.k].splice(+D.i,1);save();return renderHist();
   case'chstart':{const nm=$('#chName').value.trim(),raw=$('#chGoal').value.trim(),g=parseInt(raw,10);if(!nm||(raw&&!(g>0))){$('#chErr').textContent=!nm?'Gib der Challenge einen Namen.':'Die Zahl muss größer als 0 sein, oder lass das Feld leer.';return}document.activeElement.blur();S.ch.cur={name:nm,goal:g>0?g:0,n:0,day:today()};save();return renderCh()}
@@ -405,13 +411,15 @@ document.addEventListener('click',e=>{
   case'mnext':hm0.setMonth(hm0.getMonth()+1);return renderHist();
   case'lonow':{const n=new Date(),v=pad(n.getHours())+':'+pad(n.getMinutes());if(n.getHours()<5)setLo(dk(addD(n,-1)),'23:59');else setLo(today(),v);return renderSleep()}
   case'bizload':return loadBiz();
-  case'play':motStage='video';motIdx=0;return renderMot();
+  case'play':motStage='video';motCur=nextVid();return renderMot();
+  case'next':return motNext();
   case'skip':{const v=$('#vid');if(v)v.pause();return toSpeech()}
   case'lockin':if(!S.timer.start){S.timer.start=Date.now();save()}return go('home')}
 });
 document.addEventListener('input',e=>{if(e.target.id==='chName'||e.target.id==='chGoal')$('#chErr').textContent=''});
-document.addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.target.id==='gy'||e.target.id==='gm')){e.preventDefault();e.target.parentNode.querySelector('[data-act=gadd]').click()}});
-document.addEventListener('change',e=>{
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.classList.contains('gv'))return e.target.blur();if(e.key==='Enter'&&/^gz?[ym]$/.test(e.target.id)){e.preventDefault();e.target.parentNode.querySelector('[data-act=gadd]').click()}});
+document.addEventListener('change',e=>{if(e.target.classList.contains('gv')){const t=e.target,D=t.dataset,v=t.value.trim()?gnum(t.value):0;if(v>=0){S.goals[D.l][D.k][+D.i].n=v;save()}return renderHist()}
+
  const t=e.target;
  if(t.id==='inWake'){day(today()).wake=t.value;save();renderSleep()}
  if(t.id==='inLo'){if(t.value)setLo(today(),t.value);renderSleep()}
