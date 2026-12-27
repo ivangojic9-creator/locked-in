@@ -126,6 +126,22 @@ nav button.mid.on span{background:var(--acc);color:#0a0a0c;border-color:var(--ac
 .sheet.on{display:flex}
 .sheet>div{background:var(--card);border-radius:24px 24px 0 0;border-top:1px solid var(--line);padding:22px 20px calc(env(safe-area-inset-bottom) + 22px);width:100%;max-width:520px;margin:0 auto;animation:up .25s cubic-bezier(.2,.8,.2,1)}
 @keyframes up{from{transform:translateY(40px);opacity:0}}
+.star{display:block;width:100%;text-align:left;margin-top:14px;border-radius:16px;padding:14px 16px;background:rgba(198,255,61,.08);border:1px solid rgba(198,255,61,.4);color:var(--txt);font:inherit}
+.star small{display:block;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--acc);font-weight:700;margin-bottom:3px}
+.star b{font-size:17px}.star.on b{text-decoration:line-through;color:var(--mut)}
+.guard.cb{background:#0d1a11;border-color:#1f5a34}.guard.cb b{color:var(--acc)}
+.cb3{display:flex;gap:8px;margin:12px 0 2px}
+.cb3 span{flex:1;text-align:center;padding:9px 0;border-radius:10px;border:1px solid var(--line);font-size:13px;font-weight:600;color:var(--mut)}
+.cb3 span.on{background:var(--acc);color:#0a0a0c;border-color:var(--acc)}
+.tips{margin:10px 0 0;padding-left:18px;color:#c9ccd4;font-size:14px}.tips li{margin-top:4px}
+.plh{display:flex;justify-content:space-between;align-items:center;width:100%;background:none;border:0;color:var(--txt);font:inherit;font-size:16px;font-weight:600;padding:0}
+.plh span:last-child{color:var(--mut);font-size:13px;font-weight:500}
+.pl{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line);font-size:15px}
+.pl:first-of-type{margin-top:12px}
+.pl span{width:26px;color:var(--mut);font-size:13px}.pl em{font-style:normal;margin-left:auto;color:var(--mut);font-size:13px}
+.pl.now b{color:var(--acc)}.pl em.ok{color:var(--acc)}.pl em.no{color:var(--red)}
+.txt{width:100%;background:var(--card2);border:1px solid var(--line);color:var(--txt);border-radius:12px;padding:13px;font:inherit;font-size:16px;user-select:text;-webkit-user-select:text}
+.txt:focus{outline:none;border-color:var(--acc)}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -139,9 +155,12 @@ nav button.mid.on span{background:var(--acc);color:#0a0a0c;border-color:var(--ac
   <div class="hero"><canvas id="core"></canvas><div class="heroc"><div id="scoreNum">0</div><div class="of">von 10</div><div id="scoreLbl"></div></div></div>
   <div class="streak" id="streak"></div>
   <div class="week" id="week"></div>
+  <div id="star"></div>
   <div id="guard"></div>
   <div class="card" id="list"></div>
+  <div class="card" id="planCard"></div>
   <div class="card" id="timerCard"></div>
+  <div id="eve"></div>
 </section>
 <section class="view" id="v-mot"></section>
 <section class="view" id="v-hist"></section>
@@ -192,12 +211,21 @@ function renderHome(){
  const k=today(),d=day(k),now=new Date(),wd=now.getDay(),n=score(k);
  $('#hDate').textContent=WDL[wd];$('#hSub').textContent=now.getDate()+'. '+MON[now.getMonth()]+(d.ferien?' · Ferien':'');
  if(n>=8&&target<8&&target>0)burst=true;target=n;
- const l=$('#scoreLbl');l.textContent=n>=8?'Maximum':n>=5?'Solide':'Tag läuft';l.className='c-'+(n>=5?cls(n):'none');
+ const cb=comeback(),tk1=dk(addD(now,1)),tm=S.days[tk1];
+ const l=$('#scoreLbl');l.textContent=n>=8?'Maximum':n>=5?'Solide':cb.on?'Comeback':'Tag läuft';l.className='c-'+(n>=5?cls(n):'none');
  $('#scoreNum').className='c-'+(n>0?cls(n):'none');
  const st=streak();$('#streak').innerHTML='<span>Serie</span><b>'+st+'</b><span>'+(st===1?'Tag':'Tage')+' mit 5 oder mehr</span>';
  let w='';for(let i=6;i>=0;i--){const x=addD(now,-i),kk=dk(x),s=score(kk);w+='<div class="wd'+(i===0?' today':'')+'"><small>'+WD[x.getDay()]+'</small><b class="c-'+cls(s)+'">'+fmt(s)+'</b><i class="b-'+cls(s)+'"></i></div>'}
  $('#week').innerHTML=w;
- const g=guard();$('#guard').innerHTML=g?'<div class="guard'+(g.red?' red':'')+'"><b>'+g.t+'</b>'+g.m+'</div>':'';
+ $('#star').innerHTML=d.star?'<button class="star'+(d.starDone?' on':'')+'" data-act="star"><small>Das eine Ding heute</small><b>'+esc(d.star)+'</b></button>':'';
+ if(cb.on){const top=missTop()[0]||'business',c3=['sleep','training','business'],all=c3.every(x=>done(k,x));
+  $('#guard').innerHTML='<div class="guard cb"><b>Comeback-Modus</b>'+(all?'Comeback-Ziel für heute geschafft. Alles Weitere ist Bonus.':'Heute zählen nur drei Dinge. Schaffst du sie, ist der Tag gewonnen.')+'<div class="cb3">'+c3.map(x=>'<span class="'+(done(k,x)?'on':'')+'">'+NAME[x]+'</span>').join('')+'</div><ul class="tips">'+TIPS[top].map(t=>'<li>'+t+'</li>').join('')+'</ul></div>'}
+ else if(cb.won===k)$('#guard').innerHTML='<div class="guard cb"><b>Comeback geschafft</b>Zwei Tage in Folge mit 5 oder mehr. Der Comeback-Modus ist aus, ab heute gilt wieder die volle Liste.</div>';
+ else{const g=guard();$('#guard').innerHTML=g?'<div class="guard'+(g.red?' red':'')+'"><b>'+g.t+'</b>'+g.m+'</div>':''}
+ let p='<button class="plh" data-act="plan"><span>Trainingswoche</span><span>'+(showPlan?'Schließen':'Anzeigen')+'</span></button>';
+ if(showPlan){const mon=addD(now,-((wd+6)%7));for(let i=0;i<7;i++){const x=addD(mon,i),kk=dk(x),w=x.getDay(),ok=done(kk,'training')||w===0;let e='';if(kk<k)e=S.days[kk]||w===0?(ok?'<em class="ok">erledigt</em>':'<em class="no">ausgelassen</em>'):'<em>–</em>';else if(kk===k)e=ok?'<em class="ok">erledigt</em>':'<em>heute</em>';p+='<div class="pl'+(kk===k?' now':'')+'"><span>'+WD[w]+'</span><b>'+PLAN[w][0]+'</b>'+e+'</div>'}}
+ $('#planCard').innerHTML=p;
+ if(document.activeElement.id!=='inStar')$('#eve').innerHTML=(now.getHours()>=18||(tm&&tm.star))?'<div class="card"><h2>Abend-Check</h2><p style="margin:0 0 10px;font-size:16px">Was ist morgen das eine wichtigste Ding?</p><input class="txt" id="inStar" maxlength="80" autocomplete="off" placeholder="Ein Satz reicht" value="'+esc(tm&&tm.star||'')+'"><p class="note" style="margin:8px 0 0">Steht morgen ganz oben im Überblick.</p></div>':'';
  let h='<h2>Heute</h2>';
  items(k).forEach(i=>{let lab=i.label,sub=i.sub,auto=false;
   if(i.id==='training'){auto=autoTr(k);lab='Training: '+PLAN[wd][0];sub=(wd===5&&d.rest)?'Als Ruhetag geplant':PLAN[wd][1]}
@@ -207,10 +235,28 @@ function renderHome(){
  if(wd===4){const f=day(dk(addD(now,1)));h+='<div class="mini"><span>Morgen (Freitag) als Ruhetag planen</span><button class="sw'+(f.rest?' on':'')+'" data-act="rest" aria-label="Freitag als Ruhetag"></button></div>'}
  $('#list').innerHTML=h;renderTimer();save();
 }
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let showPlan=false;
+const TIPS={
+ sleep:['Leg das Handy um 21 Uhr aus dem Zimmer, nicht nur zur Seite.','Stell einen Wecker auf 21:30 Uhr. Ab dann wird nur noch runtergefahren.'],
+ training:['Zieh die Trainingssachen direkt nach dem Essen an. Der Rest kommt von allein.','Mach heute die halbe Einheit. Halb gemacht schlägt ausgelassen.'],
+ business:['Timer auf 25 Minuten und nur die erste Mail beantworten. Anfangen ist die ganze Arbeit.','Leg vor dem Start fest, was heute erledigt heißt. Dann hat der Block ein Ende.'],
+ school:['20 Minuten direkt nach dem Essen, bevor du dich hinsetzt.','Nur ein Fach, nur eine Aufgabe. Dann abhaken.'],
+ food:['Frühstück mit Kohlenhydraten, nicht nur Eier.','Bereite heute Abend das Essen für morgen vor.'],
+ read:['Leg das Buch aufs Kopfkissen. Zehn Seiten reichen.','Lies vor dem Schlafen, statt noch einmal aufs Handy zu schauen.'],
+ phone:['Steck das Ladekabel außerhalb deines Zimmers ein.','Stell das Handy um 20:45 Uhr auf Nicht stören.']};
+function missTop(){const now=new Date(),miss={};let rec=0;for(let i=1;i<=7;i++){const k=dk(addD(now,-i));if(!S.days[k])continue;rec++;items(k).forEach(it=>{if(!done(k,it.id))miss[it.id]=(miss[it.id]||0)+1})}
+ return[Object.keys(miss).sort((x,y)=>miss[y]-miss[x])[0],miss,rec]}
+function comeback(){
+ const now=new Date(),c=S.cb||(S.cb={on:false}),keys=Object.keys(S.days).sort(),first=keys[0];
+ const lazy=i=>{const k=dk(addD(now,-i));if(!first||k<first||(c.ended&&k<c.ended))return false;const s=score(k);return s==null||s<5};
+ const a=score(dk(addD(now,-1))),b=score(dk(addD(now,-2)));
+ if(c.on){if(a>=5&&b>=5&&dk(addD(now,-2))>=c.since)S.cb={on:false,won:today(),ended:today()}}
+ else{let n=0;for(let i=1;i<=7;i++)if(lazy(i))n++;if((lazy(1)&&lazy(2))||n>=3)S.cb={on:true,since:today()}}
+ return S.cb}
 function guard(){
  const now=new Date(),a=score(dk(addD(now,-1))),b=score(dk(addD(now,-2)));
- const miss={};let rec=0;for(let i=1;i<=7;i++){const k=dk(addD(now,-i));if(!S.days[k])continue;rec++;items(k).forEach(it=>{if(!done(k,it.id))miss[it.id]=(miss[it.id]||0)+1})}
- const top=Object.keys(miss).sort((x,y)=>miss[y]-miss[x])[0];
+ const mt=missTop(),top=mt[0],miss=mt[1],rec=mt[2];
  if(a!=null&&b!=null&&a<5&&b<5)return{red:1,t:'Zwei Tage unter 5',m:'Gestern '+fmt(a)+', vorgestern '+fmt(b)+'. Am häufigsten gefehlt hat '+NAME[top]+'. Hak das heute als Erstes ab, dann ist der Tag wieder deiner.'};
  if(a!=null&&b!=null&&a>=8&&b>=8)return{t:'Achtung, Tag drei',m:'Zwei starke Tage hintereinander. Heute ist der Tag, an dem du sonst nachlässt. Es gibt keinen verdienten Chill-Tag, nur den nächsten Haken.'};
  if(top&&miss[top]>=3)return{t:'Immer derselbe Punkt',m:NAME[top]+' hast du in den letzten 7 Tagen '+miss[top]+'-mal ausgelassen. Heute zuerst.'};
@@ -332,6 +378,8 @@ document.addEventListener('click',e=>{
  if(D.biz){bizTab=D.biz;return renderBiz()}
  switch(D.act){
   case'timer':return toggleTimer();
+  case'star':d.starDone=!d.starDone;save();return renderHome();
+  case'plan':showPlan=!showPlan;return renderHome();
   case'rest':{const f=day(dk(addD(new Date(),1)));f.rest=!f.rest;save();return renderHome()}
   case'settings':return openSheet();
   case'close':return $('#sheet').classList.remove('on');
@@ -351,6 +399,7 @@ document.addEventListener('change',e=>{
  if(t.id==='inWake'){day(today()).wake=t.value;save();renderSleep()}
  if(t.id==='inLo'){if(t.value)setLo(today(),t.value);renderSleep()}
  if(t.id==='imp'&&t.files[0]){const r=new FileReader();r.onload=()=>{try{const x=JSON.parse(r.result);if(x&&x.days){S=x;S.set=S.set||{ferien:false};S.timer=S.timer||{start:null};S.mot=S.mot||{queue:[],known:[],date:null,ids:[]};save();$('#sheet').classList.remove('on');renderHome()}}catch(err){alert('Die Datei konnte nicht gelesen werden.')}};r.readAsText(t.files[0])}});
+document.addEventListener('input',e=>{if(e.target.id==='inStar'){day(dk(addD(new Date(),1))).star=e.target.value.trim();save()}});
 addEventListener('resize',fit);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)R[cur]()});
 renderHome();fit();requestAnimationFrame(frame);
