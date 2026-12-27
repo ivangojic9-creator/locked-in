@@ -142,6 +142,8 @@ nav button.mid.on span{background:var(--acc);color:#0a0a0c;border-color:var(--ac
 .pl.now b{color:var(--acc)}.pl em.ok{color:var(--acc)}.pl em.no{color:var(--red)}
 .txt{width:100%;background:var(--card2);border:1px solid var(--line);color:var(--txt);border-radius:12px;padding:13px;font:inherit;font-size:16px;user-select:text;-webkit-user-select:text}
 .txt:focus{outline:none;border-color:var(--acc)}
+.lnk{background:none;border:0;color:var(--mut);font:inherit;font-size:13px;padding:0;text-decoration:underline}
+.chr{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--line);font-size:15px}.chr small{display:block;color:var(--mut);font-size:12px}.chr em{font-style:normal;font-size:13px;white-space:nowrap}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -159,6 +161,7 @@ nav button.mid.on span{background:var(--acc);color:#0a0a0c;border-color:var(--ac
   <div id="guard"></div>
   <div class="card" id="list"></div>
   <div class="card" id="planCard"></div>
+  <div class="card" id="chCard"></div>
   <div class="card" id="timerCard"></div>
   <div id="eve"></div>
 </section>
@@ -224,7 +227,7 @@ function renderHome(){
  else{const g=guard();$('#guard').innerHTML=g?'<div class="guard'+(g.red?' red':'')+'"><b>'+g.t+'</b>'+g.m+'</div>':''}
  let p='<button class="plh" data-act="plan"><span>Trainingswoche</span><span>'+(showPlan?'Schließen':'Anzeigen')+'</span></button>';
  if(showPlan){const mon=addD(now,-((wd+6)%7));for(let i=0;i<7;i++){const x=addD(mon,i),kk=dk(x),w=x.getDay(),ok=done(kk,'training')||w===0;let e='';if(kk<k)e=S.days[kk]||w===0?(ok?'<em class="ok">erledigt</em>':'<em class="no">ausgelassen</em>'):'<em>–</em>';else if(kk===k)e=ok?'<em class="ok">erledigt</em>':'<em>heute</em>';p+='<div class="pl'+(kk===k?' now':'')+'"><span>'+WD[w]+'</span><b>'+PLAN[w][0]+'</b>'+e+'</div>'}}
- $('#planCard').innerHTML=p;
+ $('#planCard').innerHTML=p;renderCh();
  $('#eve').innerHTML='';
  let h='<h2>Heute</h2>';
  items(k).forEach(i=>{let lab=i.label,sub=i.sub,auto=false;
@@ -262,6 +265,12 @@ function guard(){
  if(top&&miss[top]>=3)return{t:'Immer derselbe Punkt',m:NAME[top]+' hast du in den letzten 7 Tagen '+miss[top]+'-mal ausgelassen. Heute zuerst.'};
  if(a==null&&rec>0)return{t:'Gestern fehlt',m:'Für gestern ist nichts eingetragen. Die Serie startet heute neu.'};
  return null}
+function renderCh(){
+ const el=$('#chCard'),C=S.ch||(S.ch={cur:null,done:[]}),c=C.cur,nf=x=>x.toLocaleString('de-DE');
+ if(el.contains(document.activeElement)&&document.activeElement.tagName==='INPUT')return;
+ if(!c){el.innerHTML='<h2>Challenge</h2><input class="txt" id="chName" maxlength="40" autocomplete="off" aria-label="Name der Challenge" aria-describedby="chErr" placeholder="Name, zum Beispiel 750 Liegestütze"><div style="display:flex;gap:10px;margin-top:10px"><input class="txt" id="chGoal" type="number" inputmode="numeric" min="1" aria-label="Ziel als Zahl" aria-describedby="chErr" placeholder="Ziel als Zahl" style="flex:1;min-width:0"><button class="btn" data-act="chstart">Starten</button></div><p id="chErr" aria-live="polite" style="margin:8px 0 0;font-size:13px;color:var(--red)"></p>';return}
+ const ok=c.n>=c.goal;
+ el.innerHTML='<h2>Challenge</h2><b style="font-size:17px">'+esc(c.name)+'</b><div class="tnum'+(ok?' c-max':'')+'" style="margin-top:4px">'+nf(c.n)+' <span style="font-size:16px;color:var(--mut);font-weight:600">von '+nf(c.goal)+'</span></div><div class="bar"><i style="width:'+Math.min(100,c.n/c.goal*100)+'%"></i></div>'+(ok?'<button class="btn full" data-act="chdone" style="margin-top:14px">Geschafft – abschließen</button>':'<div class="en" style="margin-top:14px">'+[1,5,10,25].map(x=>'<button data-chadd="'+x+'">+'+x+'</button>').join('')+'</div>')+'<div class="mini"><button class="lnk" data-act="chundo">Letzten Schritt zurück</button>'+(ok?'':'<button class="lnk" data-act="chdone">Challenge beenden</button>')+'</div>'}
 function focusNow(){const d=day(today());return (d.focus||0)+(S.timer.start?Math.floor((Date.now()-S.timer.start)/1000):0)}
 const hm=s=>Math.floor(s/3600)+':'+pad(Math.floor(s%3600/60))+' h';
 function renderTimer(){
@@ -302,7 +311,7 @@ function renderHist(){
  let c='',sum=0,cnt=0,mx=0,lz=0;['Mo','Di','Mi','Do','Fr','Sa','So'].forEach(x=>c+='<small>'+x+'</small>');
  for(let i=0;i<off;i++)c+='<div class="cd off"></div>';
  for(let d=1;d<=n;d++){const k=y+'-'+pad(m+1)+'-'+pad(d),s=k<=tk?score(k):null;if(s!=null){sum+=s;cnt++;if(s>=8)mx++;if(s<5&&k<tk)lz++}c+='<div class="cd '+cls(s)+(k===tk?' now':'')+'">'+d+'<b>'+(s==null?'':fmt(s))+'</b></div>'}
- $('#v-hist').innerHTML='<h1>Verlauf</h1><p class="sub">Jeder Tag mit seiner Note</p><div class="mnav"><button class="icb" data-act="mprev" aria-label="Monat zurück">‹</button><b>'+MON[m]+' '+y+'</b><button class="icb" data-act="mnext" aria-label="Monat vor">›</button></div><div class="cal">'+c+'</div><div class="stats"><div class="met"><small>Schnitt</small><b>'+(cnt?fmt(Math.round(sum/cnt*10)/10):'–')+'</b></div><div class="met"><small>Maximum-Tage</small><b class="c-max">'+mx+'</b></div><div class="met"><small>Lazy Days</small><b class="c-low">'+lz+'</b></div></div><p class="note">Grün ab 8 ist ein Maximum-Tag, Gelb ab 5 ist solide, Rot unter 5 ist ein Lazy Day.</p>'}
+ $('#v-hist').innerHTML='<h1>Verlauf</h1><p class="sub">Jeder Tag mit seiner Note</p><div class="mnav"><button class="icb" data-act="mprev" aria-label="Monat zurück">‹</button><b>'+MON[m]+' '+y+'</b><button class="icb" data-act="mnext" aria-label="Monat vor">›</button></div><div class="cal">'+c+'</div><div class="stats"><div class="met"><small>Schnitt</small><b>'+(cnt?fmt(Math.round(sum/cnt*10)/10):'–')+'</b></div><div class="met"><small>Maximum-Tage</small><b class="c-max">'+mx+'</b></div><div class="met"><small>Lazy Days</small><b class="c-low">'+lz+'</b></div></div><p class="note">Grün ab 8 ist ein Maximum-Tag, Gelb ab 5 ist solide, Rot unter 5 ist ein Lazy Day.</p>'+((S.ch&&S.ch.done.length)?'<div class="card"><h2>Challenges</h2>'+S.ch.done.map(c=>'<div class="chr"><div><b>'+esc(c.name)+'</b><small>'+pd(c.end).getDate()+'. '+MON[pd(c.end).getMonth()]+' '+pd(c.end).getFullYear()+'</small></div><em class="'+(c.ok?'c-max':'c-none')+'">'+(c.ok?'geschafft':c.n.toLocaleString('de-DE')+' von '+c.goal.toLocaleString('de-DE'))+'</em></div>').join('')+'</div>':'')}
 
 /* Schlaf */
 const mins=t=>{const p=t.split(':');return +p[0]*60+ +p[1]};
@@ -361,14 +370,18 @@ let cur='home';const R={home:renderHome,hist:renderHist,sleep:renderSleep,biz:re
 function go(t){if(cur==='mot'&&t!=='mot'){const v=$('#vid');if(v)v.pause();motStage='idle';motIdx=0}
  cur=t;document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+t));document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));$('main').scrollTop=0;R[t]();if(t==='home')fit();if(t==='biz')loadBiz()}
 document.addEventListener('click',e=>{
- const b=e.target.closest('[data-tab],[data-chk],[data-act],[data-en],[data-biz]');if(!b){if(e.target.id==='sheet')$('#sheet').classList.remove('on');return}
+ const b=e.target.closest('[data-tab],[data-chk],[data-act],[data-en],[data-biz],[data-chadd]');if(!b){if(e.target.id==='sheet')$('#sheet').classList.remove('on');return}
  const D=b.dataset,d=day(today());
  if(D.tab)return go(D.tab);
  if(D.chk){d.c[D.chk]=!d.c[D.chk];save();return renderHome()}
  if(D.en){d.energy=+D.en;save();return renderSleep()}
  if(D.biz){bizTab=D.biz;return renderBiz()}
+ if(D.chadd){const c=S.ch.cur;c.last=+D.chadd;c.n+=c.last;if(c.n>=c.goal&&c.n-c.last<c.goal)burst=true;save();return renderCh()}
  switch(D.act){
   case'timer':return toggleTimer();
+  case'chstart':{const nm=$('#chName').value.trim(),g=parseInt($('#chGoal').value,10);if(!nm||!(g>0)){$('#chErr').textContent=!nm?'Gib der Challenge einen Namen.':'Trag ein Ziel als Zahl ein, zum Beispiel 750.';return}document.activeElement.blur();S.ch.cur={name:nm,goal:g,n:0,start:today()};save();return renderCh()}
+  case'chundo':{const c=S.ch.cur;c.n=Math.max(0,c.n-(c.last||0));c.last=0;save();return renderCh()}
+  case'chdone':{const c=S.ch.cur;S.ch.done.unshift({name:c.name,goal:c.goal,n:c.n,start:c.start,end:today(),ok:c.n>=c.goal});S.ch.cur=null;save();return renderCh()}
   case'star':d.starDone=!d.starDone;save();return renderHome();
   case'plan':showPlan=!showPlan;return renderHome();
   case'rest':{const f=day(dk(addD(new Date(),1)));f.rest=!f.rest;save();return renderHome()}
@@ -384,6 +397,7 @@ document.addEventListener('click',e=>{
   case'skip':{const v=$('#vid');if(v)v.pause();return toSpeech()}
   case'lockin':if(!S.timer.start){S.timer.start=Date.now();save()}return go('home')}
 });
+document.addEventListener('input',e=>{if(e.target.id==='chName'||e.target.id==='chGoal')$('#chErr').textContent=''});
 document.addEventListener('change',e=>{
  const t=e.target;
  if(t.id==='inWake'){day(today()).wake=t.value;save();renderSleep()}
