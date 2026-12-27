@@ -359,7 +359,10 @@ function renderBiz(){
 
 /* Motivation */
 const VIDEOS=[{f:'v1.mp4',s:20},{f:'v2.mp4',s:9},{f:'v3.mp4',s:65},{f:'v4.mp4',s:11},{f:'v5.mp4',s:24},{f:'v6.mp4',s:24},{f:'v7.mp4',s:34},{f:'v8.mp4',s:21},{f:'v9.mp4',s:9},{f:'v10.mp4',s:30},{f:'v11.mp4',s:60},{f:'v12.mp4',s:39},{f:'v13.mp4',s:21},{f:'v14.mp4',s:6},{f:'v15.mp4',s:21},{f:'v16.mp4',s:12},{f:'v17.mp4',s:33},{f:'v18.mp4',s:43},{f:'v19.mp4',s:9},{f:'v20.mp4',s:19},{f:'v21.mp4',s:61},{f:'v22.mp4',s:19},{f:'v23.mp4',s:18},{f:'v24.mp4',s:29},{f:'v25.mp4',s:13},{f:'v26.mp4',s:35},{f:'v27.mp4',s:60},{f:'v28.mp4',s:21},{f:'v29.mp4',s:43},{f:'v30.mp4',s:10},{f:'v31.mp4',s:46},{f:'v32.mp4',s:39}];
-const MOTMAX=180,mmss=x=>Math.floor(x/60)+':'+String(x%60).padStart(2,'0');
+const MOTMAX=180,motCap=()=>day(today()).mot2?MOTMAX*2:MOTMAX;
+/* Zweite Runde nur im Comeback-Modus oder wenn gestern ein Lazy Day war */
+function motExtra(){if(comeback().on)return'cb';const first=Object.keys(S.days).sort()[0],y=dk(addD(new Date(),-1));if(!first||y<first)return null;const n=score(y);return n==null||n<5?'lazy':null}
+const mmss=x=>Math.floor(x/60)+':'+String(x%60).padStart(2,'0');
 function nextVid(){
  const M=S.mot,all=VIDEOS.map(v=>v.f),fresh=all.filter(f=>!M.known.includes(f));M.known=all.slice();
  M.queue=M.queue.filter(f=>all.includes(f)&&!fresh.includes(f));
@@ -367,16 +370,16 @@ function nextVid(){
  if(!M.queue.length){M.queue=all.slice().sort(()=>Math.random()-.5);if(M.queue.length>1&&M.queue[0]===motCur)M.queue.push(M.queue.shift())}
  const f=M.queue.shift();save();return f}
 let motStage='idle',motCur=null;
-function motNext(){const v=$('#vid');if(v)v.pause();if((day(today()).motT||0)>=MOTMAX)return toSpeech();motCur=nextVid();renderMot()}
+function motNext(){const v=$('#vid');if(v)v.pause();if((day(today()).motT||0)>=motCap())return toSpeech();motCur=nextVid();renderMot()}
 function renderMot(){
- const d=day(today()),left=Math.max(0,MOTMAX-(d.motT||0));let st;
+ const d=day(today()),left=Math.max(0,motCap()-(d.motT||0)),ex=left<=0&&!d.mot2?motExtra():null;let st;
  if(motStage==='idle'&&left<=0)motStage='speech';
  if(motStage==='idle')st='<button class="play" data-act="play" aria-label="Videos starten"><svg width="34" height="34" viewBox="0 0 24 24" fill="#0a0a0c"><path d="M8 5v14l11-7z"/></svg></button>';
  else if(motStage==='video')st='<video id="vid" src="videos/'+motCur+'" playsinline autoplay controls></video>';
  else st='<p class="speech">'+(left<=0?'Drei Minuten sind um.':'Genug geschaut.')+' Handy weg. Jetzt bist du dran.</p>';
- $('#v-mot').innerHTML='<h1>Motivation</h1><p class="sub">'+(motStage==='video'?'Noch <span id="motLeft">'+mmss(left)+'</span>':left<=0?'Für heute geschaut. Morgen gibt es neue drei Minuten.':d.motT?'Noch '+mmss(left)+' für heute':'Drei Minuten für heute')+'</p><div class="stage">'+st+'</div>'+(motStage==='speech'?'<button class="btn full" data-act="lockin" style="margin-top:16px">Locked In starten</button>':motStage==='video'?'<div style="display:flex;gap:10px;margin-top:16px"><button class="btn ghost" data-act="skip" style="flex:1">Fertig</button><button class="btn" data-act="next" style="flex:2">Nächstes Video</button></div>':'<p class="note" style="text-align:center">Mehrere Videos hintereinander. Nach drei Minuten ist Schluss, dann startet der erste Block.</p>');
+ $('#v-mot').innerHTML='<h1>Motivation</h1><p class="sub">'+(motStage==='video'?'Noch <span id="motLeft">'+mmss(left)+'</span>':ex?'Erste Runde geschaut. Heute gibt es eine zweite.':left<=0?'Für heute geschaut. Morgen gibt es neue drei Minuten.':d.motT?'Noch '+mmss(left)+' für heute':'Drei Minuten für heute')+'</p><div class="stage">'+st+'</div>'+(motStage==='speech'?'<button class="btn full" data-act="lockin" style="margin-top:16px">Locked In starten</button>'+(ex?'<button class="btn ghost full" data-act="play2" style="margin-top:10px">Zweite Runde, 3 Minuten</button><p class="note" style="text-align:center">'+(ex==='cb'?'Du bist im Comeback-Modus':'Gestern war ein Lazy Day')+', deshalb gibt es heute eine zweite Runde.</p>':''):motStage==='video'?'<div style="display:flex;gap:10px;margin-top:16px"><button class="btn ghost" data-act="skip" style="flex:1">Fertig</button><button class="btn" data-act="next" style="flex:2">Nächstes Video</button></div>':'<p class="note" style="text-align:center">Mehrere Videos hintereinander. Nach drei Minuten ist Schluss, dann startet der erste Block.</p>');
  const v=$('#vid');if(v){v.onerror=()=>toSpeech();v.onended=motNext;v.play().catch(()=>{})}}
-setInterval(()=>{const v=$('#vid');if(motStage!=='video'||!v||v.paused||v.ended||!(v.currentTime>0))return;const d=day(today());d.motT=(d.motT||0)+1;save();const e=$('#motLeft');if(e)e.textContent=mmss(Math.max(0,MOTMAX-d.motT))},1000);
+setInterval(()=>{const v=$('#vid');if(motStage!=='video'||!v||v.paused||v.ended||!(v.currentTime>0))return;const d=day(today());d.motT=(d.motT||0)+1;save();const e=$('#motLeft');if(e)e.textContent=mmss(Math.max(0,motCap()-d.motT))},1000);
 function toSpeech(){motStage='speech';day(today()).mot=true;save();renderMot()}
 
 /* Einstellungen */
@@ -419,6 +422,7 @@ document.addEventListener('click',e=>{
   case'lonow':{const n=new Date(),v=pad(n.getHours())+':'+pad(n.getMinutes());if(n.getHours()<5)setLo(dk(addD(n,-1)),'23:59');else setLo(today(),v);return renderSleep()}
   case'bizload':return loadBiz();
   case'play':motStage='video';motCur=nextVid();return renderMot();
+  case'play2':day(today()).mot2=true;save();motStage='video';motCur=nextVid();return renderMot();
   case'next':return motNext();
   case'skip':{const v=$('#vid');if(v)v.pause();return toSpeech()}
   case'lockin':if(!S.timer.start){S.timer.start=Date.now();save()}return go('home')}
