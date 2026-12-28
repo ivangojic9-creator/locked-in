@@ -48,6 +48,8 @@ h1{font-size:28px;font-weight:800;letter-spacing:-.02em;margin:0 0 2px}
 .guard.red b{color:var(--red)}
 .row{display:flex;align-items:center;gap:13px;width:100%;text-align:left;background:none;border:0;color:inherit;font:inherit;padding:12px 0;border-bottom:1px solid var(--line)}
 .row:last-child{border-bottom:0}
+.trow{display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--line)}.trow .row{border-bottom:0;flex:1;min-width:0}
+select.txt,input[type=date].txt{color-scheme:dark;-webkit-appearance:none;appearance:none;min-height:48px}
 .box{width:28px;height:28px;border-radius:9px;border:2px solid #3f424d;flex:none;display:flex;align-items:center;justify-content:center;transition:all .2s cubic-bezier(.3,1.6,.5,1)}
 .box svg{opacity:0;transform:scale(.3);transition:all .2s cubic-bezier(.3,1.6,.5,1)}
 .row.on .box{background:var(--acc);border-color:var(--acc);transform:scale(1.06)}
@@ -165,6 +167,7 @@ nav button.mid.on span{background:var(--acc);color:#0a0a0c;border-color:var(--ac
   <div class="card" id="list"></div>
   <div class="card" id="planCard"></div>
   <div class="card" id="chCard"></div>
+  <div class="card" id="exCard"></div>
   <div class="card" id="timerCard"></div>
   <div id="eve"></div>
 </section>
@@ -204,9 +207,15 @@ const NAME={training:'Training',school:'Schule',business:'Business',food:'Essen'
 const PLAN=[['Ruhetag','Zählt heute automatisch'],['Bauch','Bauchtraining'],['Calisthenics','Arme, Klimmzüge'],['Laufen oder Beine','Eins von beiden'],['Ruhetag','Dehnen'],['Freies Training','Boxen, freie Bewegung'],['Calisthenics','Arme, Klimmzüge']];
 const CHK='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0a0a0c" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 function autoTr(k){const d=S.days[k],wd=pd(k).getDay();return wd===0||(wd===5&&d&&d.rest)}
-function done(k,id){const d=S.days[k];if(!d)return false;if(id==='training'&&autoTr(k))return true;return !!d.c[id]}
+function done(k,id){const d=S.days[k];if(!d)return false;if(id==='training'&&autoTr(k))return true;if(id.startsWith('todo:'))return !!((d.todos||[])[+id.slice(5)]||{}).d;return !!d.c[id]}
 function items(k){const d=S.days[k];return ITEMS.filter(i=>!(d&&d.ferien&&['school','phone','sleep'].includes(i.id)))}
-function score(k){if(!S.days[k])return null;const it=items(k);let t=0,g=0;it.forEach(i=>{t+=i.w;if(done(k,i.id))g+=i.w});return Math.round(g/t*100)/10}
+/* Zusatzpunkte: Lernen vor angekündigten Arbeiten (1) und eigene To-dos (je 0,5). Die Note bleibt auf 10 gerechnet, die festen Punkte werden dadurch anteilig kleiner. */
+const daysTo=(a,b)=>Math.round((pd(b)-pd(a))/864e5),EXK={sa:'Schulaufgabe',ex:'Ex'};
+function extras(k){const d=S.days[k],o=[];
+ (S.exams||[]).forEach(e=>{const n=daysTo(k,e.d);if(n>0&&n<=e.lead)o.push({id:'ex:'+e.id,w:1,label:'Lernen: '+esc(e.t),sub:'1 Stunde · '+EXK[e.k]+(n===1?' morgen':' in '+n+' Tagen')})});
+ ((d&&d.todos)||[]).forEach((t,i)=>o.push({id:'todo:'+i,w:.5,label:esc(t.t),sub:t.old?'Übernommen':'To-do',todo:i}));
+ return o}
+function score(k){if(!S.days[k])return null;const it=items(k).concat(extras(k));let t=0,g=0;it.forEach(i=>{t+=i.w;if(done(k,i.id))g+=i.w});return Math.round(g/t*100)/10}
 const fmt=n=>n==null?'–':(Number.isInteger(n)?String(n):n.toFixed(1).replace('.',','));
 const cls=n=>n==null?'none':n>=8?'max':n>=5?'mid':'low';
 function streak(){let d=new Date(),n=0;const t=score(today());if(!(t>=5))d=addD(d,-1);while(true){const s=score(dk(d));if(s!=null&&s>=5){n++;d=addD(d,-1)}else break}return n}
@@ -214,7 +223,9 @@ function streak(){let d=new Date(),n=0;const t=score(today());if(!(t>=5))d=addD(
 /* Überblick */
 let shown=0,target=0,burst=false;
 function renderHome(){
- const k=today(),d=day(k),now=new Date(),wd=now.getDay(),n=score(k);
+ const k=today(),d=day(k),now=new Date(),wd=now.getDay();
+ if(!d.tc){d.tc=1;const pv=Object.keys(S.days).filter(x=>x<k).sort().pop();if(pv)(S.days[pv].todos||[]).filter(t=>!t.d).forEach(t=>(d.todos=d.todos||[]).push({t:t.t,d:false,old:true}))}
+ const n=score(k);
  $('#hDate').textContent=WDL[wd];$('#hSub').textContent=now.getDate()+'. '+MON[now.getMonth()]+(d.ferien?' · Ferien':'');
  if(n>=8&&target<8&&target>0)burst=true;target=n;
  const cb=comeback(),tk1=dk(addD(now,1)),tm=S.days[tk1];
@@ -231,16 +242,18 @@ function renderHome(){
  else{const g=guard();$('#guard').innerHTML=g?'<div class="guard'+(g.red?' red':'')+'"><b>'+g.t+'</b>'+g.m+'</div>':''}
  let p='<button class="plh" data-act="plan"><span>Trainingswoche</span><span>'+(showPlan?'Schließen':'Anzeigen')+'</span></button>';
  if(showPlan){const mon=addD(now,-((wd+6)%7));for(let i=0;i<7;i++){const x=addD(mon,i),kk=dk(x),w=x.getDay(),ok=done(kk,'training')||w===0;let e='';if(kk<k)e=S.days[kk]||w===0?(ok?'<em class="ok">erledigt</em>':'<em class="no">ausgelassen</em>'):'<em>–</em>';else if(kk===k)e=ok?'<em class="ok">erledigt</em>':'<em>heute</em>';p+='<div class="pl'+(kk===k?' now':'')+'"><span>'+WD[w]+'</span><b>'+PLAN[w][0]+'</b>'+e+'</div>'}}
- $('#planCard').innerHTML=p;renderCh();
+ $('#planCard').innerHTML=p;renderCh();renderEx();
  $('#eve').innerHTML='';
- let h='<h2>Heute</h2>';
- items(k).forEach(i=>{let lab=i.label,sub=i.sub,auto=false;
+ let h='<h2>Heute</h2>';const all=items(k).concat(extras(k)),tot=all.reduce((a,i)=>a+i.w,0),tdv=($('#tdIn')||{}).value||'';
+ all.forEach(i=>{let lab=i.label,sub=i.sub,auto=false;
   if(i.id==='training'){auto=autoTr(k);lab='Training: '+PLAN[wd][0];sub=(wd===5&&d.rest)?'Als Ruhetag geplant':PLAN[wd][1]}
   if(i.id==='business'&&d.focus)sub='Heute '+hm(focusNow())+' im Fokus';
   if(i.id==='sleep'&&d.lo)sub='Licht aus um '+d.lo+' Uhr';
-  h+='<button class="row'+(done(k,i.id)?' on':'')+(auto?' auto':'')+'" data-chk="'+i.id+'"'+(auto?' disabled':'')+'><span class="box">'+CHK+'</span><span class="rt"><b>'+lab+'</b><small>'+sub+'</small></span><span class="pts">'+String(i.w).replace('.',',')+'</span></button>'});
+  const r='<button class="row'+(done(k,i.id)?' on':'')+(auto?' auto':'')+'" data-chk="'+i.id+'"'+(auto?' disabled':'')+'><span class="box">'+CHK+'</span><span class="rt"><b>'+lab+'</b><small>'+sub+'</small></span><span class="pts">'+fmt(Math.round(i.w/tot*100)/10)+'</span></button>';
+  h+=i.todo!=null?'<div class="trow">'+r+'<button class="lnk" data-tdel="'+i.todo+'" aria-label="To-do löschen">Löschen</button></div>':r});
+ h+='<div style="display:flex;gap:10px;margin-top:12px"><input class="txt" id="tdIn" maxlength="60" autocomplete="off" aria-label="To-do für heute" placeholder="To-do für heute" style="flex:1;min-width:0"><button class="btn" data-act="tdadd">Dazu</button></div>';
  if(wd===4){const f=day(dk(addD(now,1)));h+='<div class="mini"><span>Morgen (Freitag) als Ruhetag planen</span><button class="sw'+(f.rest?' on':'')+'" data-act="rest" aria-label="Freitag als Ruhetag"></button></div>'}
- $('#list').innerHTML=h;renderTimer();save();
+ $('#list').innerHTML=h;if(tdv)$('#tdIn').value=tdv;renderTimer();save();
 }
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let showPlan=false;
@@ -277,6 +290,12 @@ function renderCh(){
  if(!c){el.innerHTML='<h2>Challenge für heute</h2>'+won+'<input class="txt" id="chName" maxlength="40" autocomplete="off" aria-label="Name der Challenge" aria-describedby="chErr" placeholder="Zum Beispiel 10 Stunden arbeiten"><div style="display:flex;gap:10px;margin-top:10px"><input class="txt" id="chGoal" type="number" inputmode="numeric" min="1" aria-label="Zahl zum Mitzählen, wenn es eine gibt" aria-describedby="chErr" placeholder="Zahl zum Mitzählen (optional)" style="flex:1;min-width:0"><button class="btn" data-act="chstart">Starten</button></div><p id="chErr" aria-live="polite" style="margin:8px 0 0;font-size:13px;color:var(--red)"></p>';return}
  const ok=!c.goal||c.n>=c.goal;
  el.innerHTML='<h2>Challenge für heute</h2>'+won+'<b style="font-size:17px">'+esc(c.name)+'</b>'+(c.goal?'<div class="tnum'+(ok?' c-max':'')+'" style="margin-top:4px">'+nf(c.n)+' <span style="font-size:16px;color:var(--mut);font-weight:600">von '+nf(c.goal)+'</span></div><div class="bar"><i style="width:'+Math.min(100,c.n/c.goal*100)+'%"></i></div>':'')+(ok?'<button class="btn full" data-act="chdone" style="margin-top:14px">Geschafft</button>':'<div class="en" style="margin-top:14px">'+[1,5,10,25].map(x=>'<button data-chadd="'+x+'">+'+x+'</button>').join('')+'</div>')+'<div class="mini">'+(c.goal?'<button class="lnk" data-act="chundo">Letzten Schritt zurück</button>':'<span></span>')+'<button class="lnk" data-act="chquit">Aufgeben</button></div>'}
+function renderEx(){
+ const el=$('#exCard'),k=today(),E=S.exams||(S.exams=[]);
+ if(el.contains(document.activeElement)&&/INPUT|SELECT/.test(document.activeElement.tagName))return;
+ const up=E.filter(e=>e.d>=k).sort((a,b)=>a.d<b.d?-1:1),dt=x=>{const d=pd(x);return WD[d.getDay()]+', '+d.getDate()+'. '+MON[d.getMonth()]};
+ el.innerHTML='<h2>Schulaufgaben und Exen</h2>'+up.map(e=>{const n=daysTo(k,e.d),st=dk(addD(pd(e.d),-e.lead));return'<div class="trow" style="padding:10px 0"><span class="rt"><b>'+esc(e.t)+' · '+EXK[e.k]+'</b><small>'+dt(e.d)+' · '+(n===0?'heute':n===1?'morgen':'in '+n+' Tagen')+(n>e.lead?' · Lernen ab '+dt(st):n>0?' · Lernen läuft':'')+'</small></span><button class="lnk" data-exdel="'+e.id+'" aria-label="'+esc(e.t)+' löschen">Löschen</button></div>'}).join('')
+  +'<input class="txt" id="exT" maxlength="30" autocomplete="off" aria-label="Fach" aria-describedby="exErr" placeholder="Fach, zum Beispiel Mathe" style="margin-top:12px"><div style="display:flex;gap:10px;margin-top:10px"><select class="txt" id="exK" aria-label="Art" style="flex:1;min-width:0"><option value="sa">Schulaufgabe</option><option value="ex">Ex</option></select><input class="txt" id="exD" type="date" min="'+dk(addD(new Date(),1))+'" aria-label="Datum" aria-describedby="exErr" style="flex:1;min-width:0"></div><button class="btn full" data-act="exadd" style="margin-top:10px">Eintragen</button><p id="exErr" aria-live="polite" style="margin:8px 0 0;font-size:13px;color:var(--red)"></p><p class="note">Vor einer Schulaufgabe kommt 10 Tage lang „Lernen, 1 Stunde“ in deine Liste, vor einer Ex 2 Tage. Das zählt 1 Punkt.</p>'}
 function focusNow(){const d=day(today());return (d.focus||0)+(S.timer.start?Math.floor((Date.now()-S.timer.start)/1000):0)}
 const hm=s=>Math.floor(s/3600)+':'+pad(Math.floor(s%3600/60))+' h';
 function renderTimer(){
@@ -405,15 +424,20 @@ let cur='home';const R={home:renderHome,hist:renderHist,sleep:renderSleep,biz:re
 function go(t){if(cur==='mot'&&t!=='mot'){const v=$('#vid');if(v)v.pause();motStage='idle'}
  cur=t;document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+t));document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));$('main').scrollTop=0;R[t]();if(t==='home')fit();if(t==='biz')loadBiz()}
 document.addEventListener('click',e=>{
- const b=e.target.closest('[data-tab],[data-chk],[data-act],[data-en],[data-biz],[data-chadd]');if(!b){if(e.target.id==='sheet')$('#sheet').classList.remove('on');return}
+ const b=e.target.closest('[data-tab],[data-chk],[data-act],[data-en],[data-biz],[data-chadd],[data-tdel],[data-exdel]');if(!b){if(e.target.id==='sheet')$('#sheet').classList.remove('on');return}
  const D=b.dataset,d=day(today());
  if(D.tab)return go(D.tab);
- if(D.chk){d.c[D.chk]=!d.c[D.chk];save();return renderHome()}
+ if(D.chk){if(D.chk.startsWith('todo:')){const t=(d.todos||[])[+D.chk.slice(5)];if(t)t.d=!t.d}else d.c[D.chk]=!d.c[D.chk];save();return renderHome()}
+ if(D.tdel){(d.todos||[]).splice(+D.tdel,1);save();return renderHome()}
+ if(D.exdel){S.exams=(S.exams||[]).filter(x=>String(x.id)!==D.exdel);save();document.activeElement&&document.activeElement.blur();return renderHome()}
  if(D.en){d.energy=+D.en;save();return renderSleep()}
  if(D.biz){bizTab=D.biz;return renderBiz()}
  if(D.chadd){const c=S.ch.cur;c.last=+D.chadd;c.n+=c.last;if(c.n>=c.goal&&c.n-c.last<c.goal)burst=true;save();return renderCh()}
  switch(D.act){
   case'timer':return toggleTimer();
+  case'tdadd':{const i=$('#tdIn'),v=i.value.trim();if(!v)return i.focus();(d.todos=d.todos||[]).push({t:v,d:false});i.value='';save();return renderHome()}
+  case'exadd':{const t=$('#exT').value.trim(),dt=$('#exD').value,kd=$('#exK').value;if(!t||!dt||dt<=today()){$('#exErr').textContent=!t?'Gib das Fach an.':!dt?'Wähle das Datum.':'Das Datum muss in der Zukunft liegen.';return}
+   (S.exams=S.exams||[]).push({id:Date.now(),t:t,d:dt,k:kd,lead:kd==='ex'?2:10});save();b.blur();return renderHome()}
   case'saleadd':{const a=gnum($('#saleAmt').value);if(!(a>0)){$('#saleErr').textContent='Trag den Betrag als Zahl ein, zum Beispiel 290.';return}document.activeElement.blur();(S.sales=S.sales||[]).push({d:today(),a:a,b:bizTab});save();return renderBiz()}
   case'saledel':S.sales.splice(+D.i,1);save();return renderBiz();
   case'gadd':{const inp=$('#g'+D.l),v=inp.value.trim(),z=$('#gz'+D.l).value.trim(),g=z?gnum(z):0;if(!v){inp.focus();return}const src=$('#gs'+D.l).value;if(z&&!(g>0)){$('#ge'+D.l).textContent='Die Zahl verstehe ich nicht. Schreib zum Beispiel 5000 oder 5k, oder lass das Feld leer.';return}if(src&&!g){$('#ge'+D.l).textContent='Für ein Umsatz-Ziel brauche ich die Zahl, zum Beispiel 100k.';return}const G=S.goals[D.l];(G[D.k]=G[D.k]||[]).push(g?{t:v,g:g,n:0,src:src}:{t:v,d:false});save();return renderHist()}
@@ -440,8 +464,8 @@ document.addEventListener('click',e=>{
   case'skip':{const v=$('#vid');if(v)v.pause();return toSpeech()}
   case'lockin':if(!S.timer.start){S.timer.start=Date.now();save()}return go('home')}
 });
-document.addEventListener('input',e=>{if(e.target.id==='chName'||e.target.id==='chGoal')$('#chErr').textContent=''});
-document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='saleAmt'){e.preventDefault();return $('[data-act=saleadd]').click()}if(e.key==='Enter'&&e.target.classList.contains('gv'))return e.target.blur();if(e.key==='Enter'&&/^gz?[ym]$/.test(e.target.id)){e.preventDefault();e.target.parentNode.querySelector('[data-act=gadd]').click()}});
+document.addEventListener('input',e=>{if(e.target.id==='chName'||e.target.id==='chGoal')$('#chErr').textContent='';if(e.target.id==='exT'||e.target.id==='exD')$('#exErr').textContent=''});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='tdIn'){e.preventDefault();return $('[data-act=tdadd]').click()}if(e.key==='Enter'&&e.target.id==='saleAmt'){e.preventDefault();return $('[data-act=saleadd]').click()}if(e.key==='Enter'&&e.target.classList.contains('gv'))return e.target.blur();if(e.key==='Enter'&&/^gz?[ym]$/.test(e.target.id)){e.preventDefault();e.target.parentNode.querySelector('[data-act=gadd]').click()}});
 document.addEventListener('change',e=>{if(e.target.id==='lvIn'){if(e.target.files.length)lvAdd(e.target.files);return}if(e.target.classList.contains('gv')){const t=e.target,D=t.dataset,v=t.value.trim()?gnum(t.value):0;if(v>=0){S.goals[D.l][D.k][+D.i].n=v;save()}return renderHist()}
 
  const t=e.target;
