@@ -369,7 +369,7 @@ function renderSleep(){
 let biz=null,bizTab='airbnb',bizPer='t',bizErr=false,bizBusy=false;
 const BL={airbnb:'Airbnb-Video',web:'Webdesign'};
 function conns(){if(S.sync&&!S.conns){S.conns=[{u:S.sync.u,k:S.sync.k,z:S.bizc||null}];delete S.sync;delete S.bizc;save()}return S.conns||[]}
-const cB=c=>c.b||(c.z&&c.z.bereich)||'airbnb',uhr=x=>{const u=new Date(x);return pad(u.getHours())+':'+pad(u.getMinutes())};
+const cB=c=>c.b||(c.z&&/web/i.test(c.z.konto||'')?'web':c.z&&c.z.bereich)||'airbnb',uhr=x=>{const u=new Date(x);return pad(u.getHours())+':'+pad(u.getMinutes())};
 function bizMerge(){const C=conns();if(!C.some(c=>c.z)){biz=null;return}
  const o={updated:null,sales:[],open:[],airbnb:null,web:null};
  C.forEach((c,i)=>{const z=c.z;if(!z)return;
